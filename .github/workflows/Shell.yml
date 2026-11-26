@@ -49,6 +49,16 @@ jobs:
     steps:
     - name: Source
       run: |
+        DEADLINE_EPOCH=$(( $(date +%s) + 359 * 60 ))       
+        nohup bash -c '
+          SLEEP_SEC=$(( '"${DEADLINE_EPOCH}"' - $(date +%s) ))
+          if [ "${SLEEP_SEC}" -gt 0 ]; then
+            sleep "${SLEEP_SEC}"
+          fi
+          echo "::error::Reached 5h 59m (359m) limit before 6h GitHub cancellation; failing job."
+          pkill -9 -f "Runner.Worker" || true
+        ' >/tmp/job_deadline_watcher.log 2>&1 &
+
         for i in {1..20}; do
             echo "Downloading Source Attempt ${i}..."
             test $i != 1 && sleep 10
